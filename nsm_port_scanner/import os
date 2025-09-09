@@ -1,0 +1,244 @@
+import json
+import socket
+import threading
+import requests
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+console = Console()
+
+base_directory = Path(os.getenv('APPDATA')) / "NetTool"
+choices = []
+closed_fit = []
+content = ""
+domain_name = ""
+e = ""
+error = ""
+figlet_for_scan = ""
+file = ""
+file_path = ""
+file_path_clean = ""
+file_path_error_log = ""
+file_path_setting = ""
+geo_info = ""
+ip_address = ""
+letter = ""
+lock = threading.Lock()
+menu = ""
+msg = ""
+open_ports = []
+panel_failed = ""
+panel_for_scan = ""
+paused_time = ""
+results_open_ports = []
+results_subs_ports = []
+scan_panel = ""
+scan_welcome = ""
+scans = 0
+shodan_results = ""
+show = ""
+terminal_width = console.width
+time_took = 0
+timestamp = ""
+troll_text = ""
+unexpected_error = ""
+yes_dns = []
+
+def about_me():
+    console.print(Panel("NSM Port Scanner\nDeveloped by [bold]Your Name[/bold]\nStart Date: YYYY-MM-DD\nEnd Date: YYYY-MM-DD"))
+
+def clean_text(type, clean_letter):
+    try:
+        if type == "write":
+            with open(file_path_clean, 'w') as file:
+                file.write(clean_letter)
+        elif type == "append":
+            with open(file_path_clean, 'a') as file:
+                file.write(clean_letter)
+        elif type == "read":
+            with open(file_path_clean, 'r') as file:
+                content = file.read()
+                return content
+    except FileNotFoundError:
+        console.print("[red]File not found[/red]")
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def connection_status():
+    try:
+        ip_address = socket.gethostbyname(socket.gethostname())
+        console.print(f"Local IP: {ip_address[:6]}***")
+        response = requests.get("http://www.google.com")
+        if response.status_code == 200:
+            console.print("[green]Online[/green]")
+        else:
+            console.print("[red]Offline[/red]")
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def data(type, letter):
+    try:
+        if type == "save":
+            with open(file_path, 'w') as file:
+                file.write(letter)
+        elif type == "pull":
+            with open(file_path, 'r') as file:
+                content = file.read()
+                return content
+    except FileNotFoundError:
+        console.print("[red]File not found[/red]")
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def domain_resolver():
+    try:
+        domain_name = input("Enter domain name: ")
+        ip_address = socket.gethostbyname(domain_name)
+        table = Table(title="Domain Resolution")
+        table.add_column("Domain", justify="center")
+        table.add_column("IP Address", justify="center")
+        table.add_row(domain_name, ip_address)
+        console.print(table)
+    except socket.gaierror:
+        console.print("[red]DNS resolution error[/red]")
+
+def flush_dns():
+    try:
+        if os.name == 'posix':
+            os.system('sudo systemd-resolve --flush-caches')
+            os.system('sudo dnsmasq --clear-cache')
+            os.system('sudo nscd -i hosts')
+        else:
+            console.print("[red]Function specific to Linux/macOS systems[/red]")
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def geo_lookup():
+    try:
+        ip_address = input("Enter IP address: ")
+        response = requests.get(f"https://ipinfo.io/{ip_address}/json")
+        geo_info = response.json()
+        table = Table(title="GeoIP Lookup")
+        table.add_column("Field", justify="center")
+        table.add_column("Value", justify="center")
+        for key, value in geo_info.items():
+            table.add_row(key, value)
+        console.print(table)
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def noty(type, msg):
+    if type == 1:
+        console.print(f"[yellow]{msg}[/yellow]")
+    elif type == 2:
+        with open(file_path_setting, 'r') as file:
+            settings = json.load(file)
+            if settings.get("notifications", True):
+                console.print(f"[yellow]{msg}[/yellow]")
+
+def nvd(vulns):
+    try:
+        response = requests.get(f"https://services.nvd.nist.gov/rest/json/cves/1.0?cveId={vulns}")
+        cve_info = response.json()
+        table = Table(title="CVE Lookup")
+        table.add_column("Field", justify="center")
+        table.add_column("Value", justify="center")
+        for key, value in cve_info.items():
+            table.add_row(key, value)
+        console.print(table)
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def port_scan(port, table):
+    try:
+        ip_address = input("Enter IP address: ")
+        for p in port:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            result = sock.connect_ex((ip_address, p))
+            if result == 0:
+                open_ports.append(p)
+            else:
+                closed_fit.append(p)
+            sock.close()
+        table.add_column("Port", justify="center")
+        table.add_column("Status", justify="center")
+        for p in open_ports:
+            table.add_row(str(p), "Open")
+        for p in closed_fit:
+            table.add_row(str(p), "Closed/Filtered")
+        console.print(table)
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def setting():
+    try:
+        console.print("Settings Menu")
+        # Implement settings menu logic here
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def show_help_menu():
+    console.print(Panel("Help Menu\nCommon Scan: Scans ports 0-1024\nFull Scan: Scans ports 0-65535\nCustom Scan: User-defined port range"))
+
+def sub_resolver(sub, table):
+    try:
+        for s in sub:
+            ip_address = socket.gethostbyname(s)
+            results_subs_ports.append(ip_address)
+        table.add_column("Subdomain", justify="center")
+        table.add_column("IP Address", justify="center")
+        for s in results_subs_ports:
+            table.add_row(s, ip_address)
+        console.print(table)
+    except socket.gaierror:
+        console.print("[red]DNS resolution error[/red]")
+
+def threader(choice, target):
+    try:
+        if choice == "common":
+            ports = range(0, 1025)
+        elif choice == "full":
+            ports = range(0, 65536)
+        table = Table(title="Threaded Port Scan")
+        threading.Thread(target=port_scan, args=(ports, table)).start()
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def threader2(choice, target):
+    try:
+        if choice == "common":
+            subdomains = ["www", "mail", "ftp"]
+        elif choice == "full":
+            subdomains = ["www", "mail", "ftp", "blog", "shop"]
+        table = Table(title="Threaded Subdomain Lookup")
+        threading.Thread(target=sub_resolver, args=(subdomains, table)).start()
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def troll():
+    console.print("[yellow]Loading...[/yellow]")
+
+def version_lookup():
+    try:
+        ip_address = input("Enter IP address: ")
+        response = requests.get(f"https://api.shodan.io/shodan/host/{ip_address}?key=YOUR_API_KEY")
+        shodan_results = response.json()
+        table = Table(title="Shodan Lookup")
+        table.add_column("Field", justify="center")
+        table.add_column("Value", justify="center")
+        for key, value in shodan_results.items():
+            table.add_row(key, value)
+        console.print(table)
+    except Exception as e:
+        console.print(f"[red]Unexpected error: {e}[/red]")
+
+def welcome():
+    console.print(Panel("Welcome to NSM Port Scanner"))
+    # Implement welcome logic here
+
+if __name__ == "__main__":
+    welcome()
